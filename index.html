@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compass Literacy Test</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0F1B2E;
+    --navy-light: #16263D;
+    --brass: #C9A655;
+    --brass-dim: #7A6A3F;
+    --paper: #EDE8DC;
+    --paper-dim: #A8A296;
+    --success: #3F7A4E;
+    --fail: #A4392E;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100vh;
+    background: var(--navy);
+    color: var(--paper);
+    font-family: 'Oswald', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(201,166,85,0.07), transparent 60%);
+    pointer-events: none;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 480px;
+    padding: 32px 24px 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--brass-dim);
+    margin-bottom: 6px;
+  }
+
+  h1 {
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--paper);
+    margin-bottom: 28px;
+    text-align: center;
+  }
+
+  /* streak ticks */
+  .streak-row {
+    display: grid;
+    gap: 3px;
+    width: 100%;
+    max-width: 360px;
+    margin-bottom: 28px;
+  }
+  .tick {
+    height: 8px;
+    background: rgba(201,166,85,0.12);
+    border-radius: 1px;
+    transition: background 0.25s ease;
+  }
+  .tick.lit { background: var(--brass); }
+
+  .streak-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--paper-dim);
+    margin-top: 8px;
+    margin-bottom: 24px;
+    letter-spacing: 0.05em;
+  }
+  .streak-label strong { color: var(--brass); font-weight: 700; }
+
+  /* compass dial */
+  .dial-wrap {
+    position: relative;
+    width: 300px;
+    height: 300px;
+    margin-bottom: 32px;
+  }
+
+  svg.timer-ring {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+  }
+  .ring-track { fill: none; stroke: rgba(201,166,85,0.12); stroke-width: 4; }
+  .ring-progress {
+    fill: none;
+    stroke: var(--brass);
+    stroke-width: 4;
+    stroke-linecap: round;
+    transition: stroke 0.2s ease;
+  }
+  .ring-progress.urgent { stroke: var(--fail); }
+
+  .dial-face {
+    position: absolute;
+    inset: 14px;
+    border-radius: 50%;
+    background: var(--navy-light);
+    border: 1px solid rgba(201,166,85,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dial-inner {
+    position: relative;
+    width: 88%;
+    height: 88%;
+    border-radius: 50%;
+  }
+
+  .dial-tick {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 2px;
+    margin-left: -1px;
+    transform-origin: 50% 0%;
+    background: var(--brass-dim);
+  }
+  .dial-tick.major {
+    height: 16px;
+    background: var(--brass);
+  }
+  .dial-tick.minor {
+    height: 10px;
+    background: var(--brass-dim);
+  }
+
+  .orient-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--paper-dim);
+    text-align: center;
+    margin-bottom: 34px;
+    letter-spacing: 0.08em;
+  }
+  .orient-label strong {
+    color: var(--brass);
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .top-marker {
+    position: absolute;
+    top: -28px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--brass);
+    letter-spacing: 0.05em;
+  }
+  .top-marker::after {
+    content: '';
+    position: absolute;
+    bottom: -8px;
+    left: 50%;
+    width: 0; height: 0;
+    margin-left: -4px;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 6px solid var(--brass);
+  }
+
+  .needle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 4px;
+    height: 110px;
+    margin-left: -2px;
+    margin-top: -110px;
+    transform-origin: 50% 100%;
+    transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .needle::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 65%;
+    background: var(--brass);
+    clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+  }
+  .needle::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 100%; height: 35%;
+    background: var(--paper-dim);
+  }
+
+  .pivot {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 14px; height: 14px;
+    margin: -7px;
+    background: var(--brass);
+    border-radius: 50%;
+    border: 2px solid var(--navy-light);
+    z-index: 2;
+  }
+
+  .bearing-readout {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: var(--paper-dim);
+    margin-bottom: 24px;
+    letter-spacing: 0.05em;
+  }
+  .bearing-readout strong { color: var(--brass); font-size: 16px; }
+
+  .prompt {
+    font-size: 15px;
+    color: var(--paper-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 16px;
+  }
+
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    width: 100%;
+    max-width: 360px;
+  }
+
+  button.choice {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 14px 4px;
+    background: transparent;
+    border: 1px solid rgba(201,166,85,0.35);
+    color: var(--paper);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+  }
+  button.choice:hover { background: rgba(201,166,85,0.1); border-color: var(--brass); }
+  button.choice:active { transform: scale(0.96); }
+  button.choice.correct { background: var(--success); border-color: var(--success); color: #fff; }
+  button.choice.wrong { background: var(--fail); border-color: var(--fail); color: #fff; }
+  button.choice:disabled { cursor: default; }
+
+  .status {
+    margin-top: 28px;
+    text-align: center;
+    min-height: 70px;
+  }
+
+  .status-msg {
+    font-size: 20px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .status-msg.win { color: var(--brass); }
+  .status-msg.fail { color: var(--fail); }
+  .status-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--paper-dim);
+    margin-top: 6px;
+  }
+
+  button.restart {
+    margin-top: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: var(--brass);
+    color: var(--navy);
+    border: none;
+    padding: 12px 28px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  button.restart:hover { background: #d9b968; }
+
+  .start-screen {
+    text-align: center;
+  }
+  .start-screen p {
+    color: var(--paper-dim);
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 28px;
+    max-width: 320px;
+  }
+
+  @media (max-width: 380px) {
+    .dial-wrap { width: 260px; height: 260px; }
+    .choices { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    button.choice { font-size: 11px; padding: 12px 2px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="eyebrow">Roe Summer Bingo 2026</div>
+  <h1>Compass Literacy Test</h1>
+
+  <div id="screen"></div>
+
+</div>
+
+<script>
+const DIRECTIONS = [
+  { label: 'N',  deg: 0   },
+  { label: 'NE', deg: 45  },
+  { label: 'E',  deg: 90  },
+  { label: 'SE', deg: 135 },
+  { label: 'S',  deg: 180 },
+  { label: 'SW', deg: 225 },
+  { label: 'W',  deg: 270 },
+  { label: 'NW', deg: 315 },
+];
+
+const ROUND_TIME = 7000;
+const TARGET_STREAK = 20;
+const RING_R = 142;
+const RING_C = 2 * Math.PI * RING_R;
+
+let streak = 0;
+let timerStart = null;
+let timerRaf = null;
+let roundActive = false;
+let currentTarget = null;
+let orientOffset = 0;
+let timeoutHandle = null;
+
+const screen = document.getElementById('screen');
+
+function renderStart() {
+  cleanupTimers();
+  screen.innerHTML = `
+    <div class="start-screen">
+      <p>Each round the dial is rotated so a different letter sits at the top. A needle then swings to a new bearing. Read both together and call the real direction. Seven seconds per round, twenty correct in a row, no misses, no timeouts.</p>
+      <button class="restart" id="beginBtn">Start drill</button>
+    </div>
+  `;
+  document.getElementById('beginBtn').addEventListener('click', startRound);
+}
+
+function renderGame() {
+  screen.innerHTML = `
+    <div class="streak-row" id="streakRow"></div>
+    <div class="streak-label"><strong id="streakNum">0</strong> / ${TARGET_STREAK} correct in a row</div>
+
+    <div class="orient-label">Compass turned so <strong id="orientDir">N</strong> faces up</div>
+    <div class="dial-wrap">
+      <div class="top-marker" id="topMarker">N</div>
+      <svg class="timer-ring" viewBox="0 0 320 320">
+        <circle class="ring-track" cx="160" cy="160" r="${RING_R}"></circle>
+        <circle class="ring-progress" id="ringProgress" cx="160" cy="160" r="${RING_R}"
+          stroke-dasharray="${RING_C}" stroke-dashoffset="0"></circle>
+      </svg>
+      <div class="dial-face">
+        <div class="dial-inner" id="dialInner">
+          <div class="dial-rotor" id="dialRotor">
+            <div id="dialTicks"></div>
+          </div>
+          <div class="needle" id="needle"></div>
+          <div class="pivot"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="prompt">Where is the needle actually pointing?</div>
+    <div class="choices" id="choices"></div>
+
+    <div class="status" id="statusArea"></div>
+  `;
+
+  const row = document.getElementById('streakRow');
+  row.style.gridTemplateColumns = `repeat(${TARGET_STREAK}, 1fr)`;
+  for (let i = 0; i < TARGET_STREAK; i++) {
+    const t = document.createElement('div');
+    t.className = 'tick';
+    row.appendChild(t);
+  }
+
+  const ticksEl = document.getElementById('dialTicks');
+  for (let deg = 0; deg < 360; deg += 15) {
+    const t = document.createElement('div');
+    const isMajor = deg % 45 === 0;
+    t.className = 'dial-tick ' + (isMajor ? 'major' : 'minor');
+    t.style.transform = `rotate(${deg}deg)`;
+    ticksEl.appendChild(t);
+  }
+
+  const choicesEl = document.getElementById('choices');
+  DIRECTIONS.forEach(d => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = d.label;
+    btn.dataset.label = d.label;
+    btn.addEventListener('click', () => handleAnswer(d.label));
+    choicesEl.appendChild(btn);
+  });
+
+  updateStreakDisplay();
+}
+
+function updateStreakDisplay() {
+  const ticks = document.querySelectorAll('.tick');
+  ticks.forEach((t, i) => t.classList.toggle('lit', i < streak));
+  const num = document.getElementById('streakNum');
+  if (num) num.textContent = streak;
+}
+
+function cleanupTimers() {
+  if (timerRaf) cancelAnimationFrame(timerRaf);
+  if (timeoutHandle) clearTimeout(timeoutHandle);
+  timerRaf = null;
+  timeoutHandle = null;
+}
+
+const CARDINALS_ONLY = DIRECTIONS.filter(d => ['N', 'E', 'S', 'W'].includes(d.label));
+
+function pickDirection() {
+  return DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)];
+}
+
+function pickOrientDirection() {
+  return CARDINALS_ONLY[Math.floor(Math.random() * CARDINALS_ONLY.length)];
+}
+
+function pickDifferentDirection(exclude) {
+  let d;
+  do {
+    d = pickDirection();
+  } while (d.label === exclude.label);
+  return d;
+}
+
+function startRound() {
+  if (!document.getElementById('dialInner')) {
+    renderGame();
+  }
+  roundActive = true;
+
+  const orientDir = pickOrientDirection();
+  orientOffset = (360 - orientDir.deg) % 360;
+
+  const targetDir = pickDifferentDirection(orientDir);
+  currentTarget = targetDir;
+
+  document.getElementById('orientDir').textContent = orientDir.label;
+  document.getElementById('topMarker').textContent = orientDir.label;
+
+  const rotor = document.getElementById('dialRotor');
+  rotor.style.transition = 'none';
+  rotor.style.transform = `rotate(${orientOffset}deg)`;
+  void rotor.offsetWidth;
+  rotor.style.transition = '';
+
+  const needle = document.getElementById('needle');
+  const needleAngle = (orientOffset + targetDir.deg) % 360;
+  needle.style.transform = `rotate(${needleAngle}deg)`;
+
+  document.querySelectorAll('button.choice').forEach(b => {
+    b.disabled = false;
+    b.classList.remove('correct', 'wrong');
+  });
+  document.getElementById('statusArea').innerHTML = '';
+
+  const ring = document.getElementById('ringProgress');
+  ring.classList.remove('urgent');
+  ring.style.transition = 'none';
+  ring.setAttribute('stroke-dashoffset', '0');
+
+  timerStart = performance.now();
+  cleanupTimers();
+  tickRing();
+  timeoutHandle = setTimeout(() => handleAnswer(null), ROUND_TIME);
+}
+
+function tickRing() {
+  const ring = document.getElementById('ringProgress');
+  if (!ring) return;
+  const elapsed = performance.now() - timerStart;
+  const pct = Math.min(elapsed / ROUND_TIME, 1);
+  ring.style.transition = 'none';
+  ring.setAttribute('stroke-dashoffset', String(RING_C * pct));
+  if (pct > 0.66) ring.classList.add('urgent');
+  if (pct < 1 && roundActive) {
+    timerRaf = requestAnimationFrame(tickRing);
+  }
+}
+
+function handleAnswer(label) {
+  if (!roundActive) return;
+  roundActive = false;
+  cleanupTimers();
+
+  const correct = label === currentTarget.label;
+  const buttons = document.querySelectorAll('button.choice');
+  buttons.forEach(b => {
+    b.disabled = true;
+    if (b.dataset.label === currentTarget.label) {
+      b.classList.add('correct');
+    } else if (b.dataset.label === label && !correct) {
+      b.classList.add('wrong');
+    }
+  });
+
+  if (correct) {
+    streak++;
+    updateStreakDisplay();
+    if (streak >= TARGET_STREAK) {
+      setTimeout(renderWin, 500);
+    } else {
+      setTimeout(startRound, 550);
+    }
+  } else {
+    setTimeout(() => renderFail(label), 500);
+  }
+}
+
+function renderFail(label) {
+  const reason = label === null ? 'too slow' : 'wrong call';
+  const sub = label === null
+    ? `Bearing was ${currentTarget.label}.`
+    : `You said ${label}, bearing was ${currentTarget.label}.`;
+
+  document.getElementById('statusArea').innerHTML = `
+    <div class="status-msg fail">${reason}</div>
+    <div class="status-sub">${sub} Streak reset from ${streak}.</div>
+    <button class="restart" id="retryBtn">Try again</button>
+  `;
+  streak = 0;
+  updateStreakDisplay();
+  document.getElementById('retryBtn').addEventListener('click', startRound);
+}
+
+function renderWin() {
+  document.getElementById('statusArea').innerHTML = `
+    <div class="status-msg win">${TARGET_STREAK} for ${TARGET_STREAK}</div>
+    <div class="status-sub">Clean run. No misses, no timeouts.</div>
+    <button class="restart" id="retryBtn">Run it again</button>
+  `;
+  document.getElementById('retryBtn').addEventListener('click', () => {
+    streak = 0;
+    startRound();
+  });
+}
+
+renderStart();
+</script>
+</body>
+</html>
